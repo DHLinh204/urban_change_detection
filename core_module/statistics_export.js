@@ -3,6 +3,17 @@
  * Tính toán thống kê, tạo biểu đồ, export GeoJSON và CSV
  */
 
+// Load config
+var config = require("users/22166045/NCKH_2025:urban_change_detection/core_module/config");
+var classify = require("users/22166045/NCKH_2025:urban_change_detection/core_module/classification");
+
+// users/22166045/NCKH_2025:urban_change_detection/core_module/
+
+/**
+ * Tạo link download CSV
+ * @param {string} content - Nội dung CSV
+ * @returns {ui.Panel} - Panel chứa link download
+ */
 function createDownloadLinkRow(content) {
   var row = ui.Panel({
     layout: ui.Panel.Layout.flow("horizontal"),
@@ -14,19 +25,23 @@ function createDownloadLinkRow(content) {
 
   row.add(ui.Label("Tải CSV", { margin: "0 0 0 4px", color: "blue" }, dataUri));
 
-  horizontalRows.push(row);
+  config.horizontalRows.push(row);
   return row;
 }
 
-function createGeoJSONLinkRow(label, featureCollection, filename) {
+/**
+ * Tạo link download GeoJSON
+ * @param {string} label - Nhãn link
+ * @param {ee.FeatureCollection} featureCollection - Dữ liệu GeoJSON
+ * @returns {ui.Panel} - Panel chứa link download
+ */
+function createGeoJSONLinkRow(label, featureCollection) {
   var row = ui.Panel({
     layout: ui.Panel.Layout.flow("horizontal"),
     style: { margin: "2px 0 0 32px" },
   });
 
-  var url = featureCollection.getDownloadURL({
-    format: "json",
-  });
+  var url = featureCollection.getDownloadURL({ format: "json" });
 
   row.add(ui.Label(label, { margin: "0 4px 0 0" }));
   row.add(ui.Label("Tải về", { margin: "0 0 0 4px", color: "blue" }, url));
@@ -34,7 +49,12 @@ function createGeoJSONLinkRow(label, featureCollection, filename) {
   return row;
 }
 
-// ========== THỐNG KÊ DIỆN TÍCH LỚP PHỦ BỀ MẶT ==========
+/**
+ * Tính thống kê diện tích các lớp phủ bề mặt
+ * @param {array} classifiedStepImages - Mảng ảnh phân loại
+ * @param {ee.Geometry} selectedGeometry - Khu vực quan tâm
+ * @returns {ee.FeatureCollection} - FeatureCollection chứa thống kê
+ */
 function generateAreaStatistics(classifiedStepImages, selectedGeometry) {
   var featureList = [];
 
@@ -74,22 +94,14 @@ function generateAreaStatistics(classifiedStepImages, selectedGeometry) {
       );
     };
 
-    var areaClass0 = getArea(0);
-    var areaClass1 = getArea(1);
-    var areaClass2 = getArea(2);
-    var areaClass3 = getArea(3);
-    var areaClass4 = getArea(4);
-
     featureList.push(
       ee.Feature(null, {
-        "system:time_start": new Date().getTime(),
-        "Khu vực": selectedGeometry,
         Label: stepLabel,
-        "Khuyết dữ liệu": areaClass0,
-        "Thực vật": areaClass1,
-        "Đất xây dựng": areaClass2,
-        "Đất trống": areaClass3,
-        "Mặt nước": areaClass4,
+        "Khuyết dữ liệu": getArea(0),
+        "Thực vật": getArea(1),
+        "Đất xây dựng": getArea(2),
+        "Đất trống": getArea(3),
+        "Mặt nước": getArea(4),
       })
     );
   });
@@ -97,7 +109,13 @@ function generateAreaStatistics(classifiedStepImages, selectedGeometry) {
   return ee.FeatureCollection(featureList);
 }
 
-// ========== THỐNG KÊ DIỆN TÍCH CÔNG TRÌNH XÂY DỰNG ==========
+/**
+ * Tính thống kê diện tích công trình xây dựng
+ * @param {array} classifiedStepImages - Mảng ảnh phân loại
+ * @param {ee.Geometry} selectedGeometry - Khu vực quan tâm
+ * @param {ee.Number} totalArea - Tổng diện tích khu vực
+ * @returns {ee.FeatureCollection} - FeatureCollection chứa thống kê
+ */
 function generateBuildingAreaStatistics(
   classifiedStepImages,
   selectedGeometry,
@@ -150,7 +168,12 @@ function generateBuildingAreaStatistics(
   return ee.FeatureCollection(featureList);
 }
 
-// ========== THỐNG KÊ BIẾN ĐỘNG DIỆN TÍCH ==========
+/**
+ * Tính thống kê biến động diện tích công trình xây dựng
+ * @param {array} classifiedStepImages - Mảng ảnh phân loại
+ * @param {ee.Geometry} selectedGeometry - Khu vực quan tâm
+ * @returns {ee.FeatureCollection} - FeatureCollection chứa thống kê biến động
+ */
 function generateChangeStatistics(classifiedStepImages, selectedGeometry) {
   var featureList = [];
 
@@ -160,11 +183,10 @@ function generateChangeStatistics(classifiedStepImages, selectedGeometry) {
 
     var img1 = fromInfo.image;
     var img2 = toInfo.image;
-
     var step1 = fromInfo.step;
     var step2 = toInfo.step;
 
-    var changeImg = calculateMatrixChange(img1, img2);
+    var changeImg = classify.calculateMatrixChange(img1, img2);
 
     var areaImage = ee.Image.pixelArea()
       .divide(10000)
@@ -212,14 +234,15 @@ function generateChangeStatistics(classifiedStepImages, selectedGeometry) {
   return ee.FeatureCollection(featureList);
 }
 
-// ========== EXPORT GEOJSON CÔNG TRÌNH XÂY DỰNG ==========
-function exportBuildingGeometry(
-  classifiedImage,
-  selectedGeometry,
-  stepLabel,
-  landClasses
-) {
-  var builtValue = landClasses.filter(function (c) {
+/**
+ * Export geometry công trình xây dựng ra GeoJSON
+ * @param {ee.Image} classifiedImage - Ảnh phân loại
+ * @param {ee.Geometry} selectedGeometry - Khu vực quan tâm
+ * @param {string} stepLabel - Nhãn bước thời gian
+ * @returns {ee.FeatureCollection} - GeoJSON của công trình
+ */
+function exportBuildingGeometry(classifiedImage, selectedGeometry, stepLabel) {
+  var builtValue = config.landClasses.filter(function (c) {
     return c.name === "Đất xây dựng";
   })[0].value;
   var builtUp = classifiedImage.eq(builtValue).selfMask();
@@ -248,8 +271,13 @@ function exportBuildingGeometry(
   return ee.FeatureCollection(indexedList);
 }
 
-// ========== EXPORT GEOJSON BIẾN ĐỘNG ==========
-function exportChangeGeometry(changeImg, selectedGeometry, landClasses) {
+/**
+ * Export geometry biến động ra GeoJSON
+ * @param {ee.Image} changeImg - Ảnh biến động
+ * @param {ee.Geometry} selectedGeometry - Khu vực quan tâm
+ * @returns {ee.FeatureCollection} - GeoJSON của biến động
+ */
+function exportChangeGeometry(changeImg, selectedGeometry) {
   var change1Band = changeImg
     .select("Change")
     .updateMask(changeImg.select("Change").neq(2));
@@ -289,3 +317,12 @@ function exportChangeGeometry(changeImg, selectedGeometry, landClasses) {
 
   return ee.FeatureCollection(indexedList);
 }
+
+// Xuất các hàm
+exports.createDownloadLinkRow = createDownloadLinkRow;
+exports.createGeoJSONLinkRow = createGeoJSONLinkRow;
+exports.generateAreaStatistics = generateAreaStatistics;
+exports.generateBuildingAreaStatistics = generateBuildingAreaStatistics;
+exports.generateChangeStatistics = generateChangeStatistics;
+exports.exportBuildingGeometry = exportBuildingGeometry;
+exports.exportChangeGeometry = exportChangeGeometry;

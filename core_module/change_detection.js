@@ -3,24 +3,37 @@
  * Xử lý phát hiện và phân tích biến động công trình xây dựng
  */
 
+// Load config
+var config = require("users/22166045/NCKH_2025:urban_change_detection/core_module/config");
+// users/22166045/NCKH_2025:urban_change_detection/core_module/
+
+/**
+ * Xóa tất cả layer biến động từ bản đồ
+ */
 function clearChangeLayers() {
-  ChangeDecreaseLayers.forEach(function (l) {
-    mapPanel.layers().remove(l);
+  config.ChangeDecreaseLayers.forEach(function (l) {
+    config.mapPanel.layers().remove(l);
   });
 
-  ChangeIncreaseLayers.forEach(function (l) {
-    mapPanel.layers().remove(l);
+  config.ChangeIncreaseLayers.forEach(function (l) {
+    config.mapPanel.layers().remove(l);
   });
 
-  ChangeNoDataLayers.forEach(function (layer) {
-    mapPanel.layers().remove(layer);
+  config.ChangeNoDataLayers.forEach(function (layer) {
+    config.mapPanel.layers().remove(layer);
   });
 
-  ChangeNoDataLayers = [];
-  ChangeDecreaseLayers = [];
-  ChangeIncreaseLayers = [];
+  config.ChangeNoDataLayers = [];
+  config.ChangeDecreaseLayers = [];
+  config.ChangeIncreaseLayers = [];
 }
 
+/**
+ * Thêm layer biến động lên bản đồ (mở rộng/thu hẹp)
+ * @param {array} classifiedStepImages - Mảng ảnh phân loại từ các thời điểm
+ * @param {array} landClasses - Danh sách các lớp phủ
+ * @param {ee.Geometry} geometry - Khu vực quan tâm
+ */
 function addChangeLayersSequential(
   classifiedStepImages,
   landClasses,
@@ -69,9 +82,9 @@ function addChangeLayersSequential(
             label
           );
 
-          mapPanel.layers().add(blackLayer);
-          ChangeNoDataLayers.push(blackLayer);
-          NoDataForChaneDetect.style().set("shown", true);
+          config.mapPanel.layers().add(blackLayer);
+          config.ChangeNoDataLayers.push(blackLayer);
+          config.NoDataForChaneDetect.style().set("shown", true);
           return;
         }
 
@@ -103,11 +116,11 @@ function addChangeLayersSequential(
         });
 
         var classPaletteDecrease = landClasses.map(function (c) {
-          return landPaletteDecrease[c.value];
+          return config.landPaletteDecrease[c.value];
         });
 
         var classPaletteIncrease = landClasses.map(function (c) {
-          return landPaletteIncrease[c.value];
+          return config.landPaletteIncrease[c.value];
         });
 
         var decreaseLayer = ui.Map.Layer(
@@ -116,15 +129,8 @@ function addChangeLayersSequential(
           "Thu hẹp (" + step1 + " - " + step2 + ")"
         );
 
-        mapPanel.layers().add(decreaseLayer);
-        ChangeDecreaseLayers.push(decreaseLayer);
-
-        buildLegend(
-          legendDecreasePanel,
-          "Thu hẹp\n[Công trình xây dựng → Lớp phủ bề mặt khác]",
-          landClasses,
-          landPaletteDecrease
-        );
+        config.mapPanel.layers().add(decreaseLayer);
+        config.ChangeDecreaseLayers.push(decreaseLayer);
 
         var increaseLayer = ui.Map.Layer(
           increaseMask.updateMask(increaseMask),
@@ -132,63 +138,13 @@ function addChangeLayersSequential(
           "Mở rộng (" + step1 + " - " + step2 + ")"
         );
 
-        mapPanel.layers().add(increaseLayer);
-        ChangeIncreaseLayers.push(increaseLayer);
-
-        buildLegend(
-          legendIncreasePanel,
-          "Mở rộng\n[Lớp phủ bề mặt khác → Công trình xây dựng]",
-          landClasses,
-          landPaletteIncrease
-        );
+        config.mapPanel.layers().add(increaseLayer);
+        config.ChangeIncreaseLayers.push(increaseLayer);
       });
     })(classifiedStepImages[i], classifiedStepImages[i + 1]);
   }
 }
 
-var legendIncreasePanel = ui.Panel({
-  style: {
-    position: "bottom-left",
-    padding: "8px",
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
-    width: "200px",
-    textAlign: "center",
-  },
-});
-
-var legendDecreasePanel = ui.Panel({
-  style: {
-    position: "bottom-left",
-    padding: "8px",
-    backgroundColor: "white",
-    width: "200px",
-    textAlign: "center",
-  },
-});
-
-function buildLegend(panel, title, landClasses, landPalette) {
-  panel.clear();
-  panel.add(
-    ui.Label(title, {
-      fontWeight: "bold",
-      whiteSpace: "pre",
-      textAlign: "center",
-      stretch: "horizontal",
-    })
-  );
-
-  landClasses.forEach(function (c) {
-    var color = landPalette[c.value];
-    var colorBox = ui.Label("", {
-      backgroundColor: "#" + color,
-      padding: "8px",
-      margin: "4px",
-      border: "1px solid black",
-    });
-    var row = ui.Panel(
-      [colorBox, ui.Label(c.name)],
-      ui.Panel.Layout.Flow("horizontal")
-    );
-    panel.add(row);
-  });
-}
+// Xuất các hàm
+exports.clearChangeLayers = clearChangeLayers;
+exports.addChangeLayersSequential = addChangeLayersSequential;

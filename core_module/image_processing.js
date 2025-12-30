@@ -3,6 +3,13 @@
  * Xử lý mây, tạo composite, tính chỉ số
  */
 
+// Chức năng: Cung cấp các hàm chuyên dụng để xử lý và che mây cho ảnh Sentinel-2
+
+/**
+ * Mask mây cho ảnh Sentinel-2 cũ (Level-1C) dựa trên band QA60
+ * @param {ee.Image} image - Ảnh Sentinel-2 Level-1C
+ * @returns {ee.Image} - Ảnh đã được mask mây
+ */
 function maskS2cloudsQA60(image) {
   var qa = image.select("QA60");
   var cloudBitMask = 1 << 10;
@@ -19,40 +26,38 @@ function maskS2cloudsQA60(image) {
     .copyProperties(image, ["system:time_start"]);
 }
 
+/**
+ * Mask mây cho ảnh Sentinel-2 mới (Level-2A) dựa trên S2_CLOUD_PROBABILITY
+ * @param {ee.Image} img - Ảnh Sentinel-2 Level-2A
+ * @returns {ee.Image} - Ảnh đã được mask mây
+ */
 function maskClouds(img) {
   var clouds = ee.Image(img.get("cloud_mask")).select("probability");
-  var isNotCloud = clouds.lt(MAX_CLOUD_PROBABILITY);
+  var isNotCloud = clouds.lt(40);
   return img
     .updateMask(isNotCloud)
     .divide(10000)
     .copyProperties(img, ["system:time_start"]);
 }
 
+/**
+ * Mask viền ảnh
+ * @param {ee.Image} s2_img - Ảnh Sentinel-2
+ * @returns {ee.Image} - Ảnh sau khi mask viền
+ */
 function maskEdges(s2_img) {
   return s2_img.updateMask(
     s2_img.select("B8A").mask().updateMask(s2_img.select("B9").mask())
   );
 }
 
-function maskCloudsSCL_CloudProb(img, cloudProbCollection) {
-  var cloudProbImg = cloudProbCollection
-    .filter(ee.Filter.eq("system:index", img.get("system:index")))
-    .first();
-  var cloudMask = ee.Algorithms.If(
-    cloudProbImg,
-    ee.Image(cloudProbImg).select("probability").lt(40),
-    ee.Image(1)
-  );
-  var scl = img.select("SCL");
-  var sclMask = scl
-    .neq(3)
-    .and(scl.neq(8))
-    .and(scl.neq(9))
-    .and(scl.neq(10))
-    .and(scl.neq(11));
-  return img.updateMask(ee.Image(cloudMask).and(sclMask));
-}
-
+/**
+ * Tạo ảnh tổng hợp (composite) trung vị
+ * @param {ee.Date} start - Ngày bắt đầu
+ * @param {ee.Date} end - Ngày kết thúc
+ * @param {ee.Geometry} geom - Khu vực quan tâm
+ * @returns {ee.Image} - Ảnh composite
+ */
 function createComposite(start, end, geom) {
   var startYear = ee.Date(start).get("year");
   var endYear = ee.Date(end).get("year").getInfo();
@@ -102,6 +107,13 @@ function createComposite(start, end, geom) {
   }
 }
 
+/**
+ * Tạo ảnh composite với xử lý dữ liệu khuyết
+ * @param {ee.Date} start - Ngày bắt đầu
+ * @param {ee.Date} end - Ngày kết thúc
+ * @param {ee.Geometry} geom - Khu vực quan tâm
+ * @returns {ee.Image} - Ảnh composite với nodata
+ */
 function createCompositeWithNoData(start, end, geom) {
   var endYear = ee.Date(end).get("year").getInfo();
 
@@ -176,6 +188,11 @@ function createCompositeWithNoData(start, end, geom) {
   }
 }
 
+/**
+ * Tính các chỉ số spectral (NDBI, NDVI, NDWI, BSI)
+ * @param {ee.Image} image - Ảnh đầu vào
+ * @returns {ee.Image} - Ảnh với các chỉ số đã tính
+ */
 function addIndices(image) {
   var ndbi = image.normalizedDifference(["B11", "B8"]).rename("NDBI");
   var ndvi = image.normalizedDifference(["B8", "B4"]).rename("NDVI");
@@ -190,3 +207,11 @@ function addIndices(image) {
     .rename("BSI");
   return image.addBands([ndbi, ndvi, ndwi, bsi]);
 }
+
+// Xuất các hàm để các module khác có thể gọi
+exports.maskS2cloudsQA60 = maskS2cloudsQA60;
+exports.maskClouds = maskClouds;
+exports.maskEdges = maskEdges;
+exports.createComposite = createComposite;
+exports.createCompositeWithNoData = createCompositeWithNoData;
+exports.addIndices = addIndices;

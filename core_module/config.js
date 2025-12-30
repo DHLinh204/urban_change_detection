@@ -18,7 +18,7 @@ var currentYear = currentDate.get("year").getInfo();
 var startYearRange = 2017;
 
 // ============ CẤU HÌNH MÂY ============
-var MAX_CLOUD_PROBABILITY = 40; // Ngưỡng xác suất mây tối đa
+var MAX_CLOUD_PROBABILITY = 40;
 
 // ============ ASSET LOCATION ============
 var table_PhuongCu = ee.FeatureCollection(
@@ -99,24 +99,44 @@ var landPaletteIncrease = {
   4: "00008B",
 };
 
+// ============ STUDY AREA (Khu vực khảo sát) ============
+var studyArea = table_ThuDuc;
+
 // ============ WIDGETS ============
 var timeWidgets = {};
 
-// ============ UTILS ============
-function exportConfig() {
-  return {
-    mapPanel: mapPanel,
-    currentDate: currentDate,
-    currentYear: currentYear,
-    startYearRange: startYearRange,
-    MAX_CLOUD_PROBABILITY: MAX_CLOUD_PROBABILITY,
-    table_PhuongCu: table_PhuongCu,
-    table_PhuongMoi: table_PhuongMoi,
-    table_ThuDuc: table_ThuDuc,
-    trainingPoints: trainingPoints,
-    landClasses: landClasses,
-    landPalette: landPalette,
-    landPaletteDecrease: landPaletteDecrease,
-    landPaletteIncrease: landPaletteIncrease,
-  };
-}
+// Xuất các biến để module khác có thể sử dụng
+exports.mapPanel = mapPanel;
+exports.selectedGeometry = selectedGeometry;
+exports.classifiedStepImages = classifiedStepImages;
+exports.landClasses = landClasses;
+exports.landPalette = landPalette;
+exports.landPaletteDecrease = landPaletteDecrease;
+exports.landPaletteIncrease = landPaletteIncrease;
+exports.MAX_CLOUD_PROBABILITY = MAX_CLOUD_PROBABILITY;
+exports.table_PhuongCu = table_PhuongCu;
+exports.table_PhuongMoi = table_PhuongMoi;
+exports.table_ThuDuc = table_ThuDuc;
+exports.trainingPoints = trainingPoints;
+exports.currentYear = currentYear;
+exports.startYearRange = startYearRange;
+exports.chartAreaPanel = chartAreaPanel;
+exports.chartAreaBuildPanel = chartAreaBuildPanel;
+exports.chartChangePanel = chartChangePanel;
+exports.exportAreaPanel = exportAreaPanel;
+exports.exportChangePanel = exportChangePanel;
+exports.timeWidgets = timeWidgets;
+exports.wardLayerOld = wardLayerOld;
+exports.wardLayerNew = wardLayerNew;
+exports.legendConstructionPanel = legendConstructionPanel;
+exports.legendChangePanel = legendChangePanel;
+exports.noDataLegend = noDataLegend;
+exports.NoDataForChaneDetect = NoDataForChaneDetect;
+exports.compositeLayers = compositeLayers;
+exports.constructionLayers = constructionLayers;
+exports.changeLayers = changeLayers;
+exports.ChangeIncreaseLayers = ChangeIncreaseLayers;
+exports.ChangeDecreaseLayers = ChangeDecreaseLayers;
+exports.ChangeNoDataLayers = ChangeNoDataLayers;
+exports.horizontalRows = horizontalRows;
+exports.studyArea = studyArea;

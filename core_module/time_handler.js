@@ -3,12 +3,21 @@
  * Xử lý các hàm liên quan đến thời gian, thời điểm, tần suất
  */
 
+// Load config
+var config = require("users/22166045/NCKH_2025:urban_change_detection/core_module/config");
+
+// users/22166045/NCKH_2025:urban_change_detection/core_module/
+
+/**
+ * Lấy danh sách các bước thời gian
+ * @returns {array} - Mảng các bước thời gian [{start, end, label, fileLabel}, ...]
+ */
 function getTimeSteps() {
   var range = getDates();
   if (!range) return [];
   var start = range.start;
   var end = range.end;
-  var type = timeWidgets.type;
+  var type = config.timeWidgets.type;
   var steps = [];
   var current = start;
 
@@ -50,35 +59,40 @@ function getTimeSteps() {
   return steps;
 }
 
+/**
+ * Lấy ngày bắt đầu và kết thúc từ UI widgets
+ * @returns {object} - {start: ee.Date, end: ee.Date}
+ */
 function getDates() {
   try {
     var start, end;
+    var tw = config.timeWidgets;
 
-    if (timeWidgets.type === "Năm") {
-      if (!timeWidgets.sY.getValue() || !timeWidgets.eY.getValue()) return null;
-      start = ee.Date.fromYMD(parseInt(timeWidgets.sY.getValue()), 1, 1);
-      end = ee.Date.fromYMD(parseInt(timeWidgets.eY.getValue()), 12, 31);
-    } else if (timeWidgets.type === "Quý") {
-      if (!timeWidgets.qS.getValue() || !timeWidgets.yS.getValue()) return null;
-      var sm = (parseInt(timeWidgets.qS.getValue()) - 1) * 3 + 1;
-      var em = (parseInt(timeWidgets.qE.getValue()) - 1) * 3 + 3;
-      start = ee.Date.fromYMD(parseInt(timeWidgets.yS.getValue()), sm, 1);
+    if (tw.type === "Năm") {
+      if (!tw.sY.getValue() || !tw.eY.getValue()) return null;
+      start = ee.Date.fromYMD(parseInt(tw.sY.getValue()), 1, 1);
+      end = ee.Date.fromYMD(parseInt(tw.eY.getValue()), 12, 31);
+    } else if (tw.type === "Quý") {
+      if (!tw.qS.getValue() || !tw.yS.getValue()) return null;
+      var sm = (parseInt(tw.qS.getValue()) - 1) * 3 + 1;
+      var em = (parseInt(tw.qE.getValue()) - 1) * 3 + 3;
+      start = ee.Date.fromYMD(parseInt(tw.yS.getValue()), sm, 1);
       var nextM = em + 1;
-      var nextY = parseInt(timeWidgets.yE.getValue());
+      var nextY = parseInt(tw.yE.getValue());
       if (nextM > 12) {
         nextM = 1;
         nextY++;
       }
       end = ee.Date.fromYMD(nextY, nextM, 1).advance(-1, "day");
-    } else if (timeWidgets.type === "Tháng") {
-      if (!timeWidgets.mS.getValue() || !timeWidgets.yS.getValue()) return null;
+    } else if (tw.type === "Tháng") {
+      if (!tw.mS.getValue() || !tw.yS.getValue()) return null;
       start = ee.Date.fromYMD(
-        parseInt(timeWidgets.yS.getValue()),
-        parseInt(timeWidgets.mS.getValue()),
+        parseInt(tw.yS.getValue()),
+        parseInt(tw.mS.getValue()),
         1
       );
-      var nextM = parseInt(timeWidgets.mE.getValue()) + 1;
-      var nextY = parseInt(timeWidgets.yE.getValue());
+      var nextM = parseInt(tw.mE.getValue()) + 1;
+      var nextY = parseInt(tw.yE.getValue());
       if (nextM > 12) {
         nextM = 1;
         nextY++;
@@ -91,8 +105,12 @@ function getDates() {
   }
 }
 
+/**
+ * Kiểm tra geometry và ngày hợp lệ
+ * @returns {boolean} - true nếu hợp lệ, false nếu không
+ */
 function checkGeometryOrShowError() {
-  if (!selectedGeometry) {
+  if (!config.selectedGeometry) {
     alert("Vui lòng chọn khu vực hoặc vẽ đa giác trước!");
     return false;
   }
@@ -103,3 +121,8 @@ function checkGeometryOrShowError() {
   }
   return true;
 }
+
+// Xuất các hàm để các module khác có thể gọi
+exports.getTimeSteps = getTimeSteps;
+exports.getDates = getDates;
+exports.checkGeometryOrShowError = checkGeometryOrShowError;

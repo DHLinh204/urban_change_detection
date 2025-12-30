@@ -3,6 +3,16 @@
  * Tạo legend, panel hiển thị, hỗ trợ giao diện
  */
 
+// Load config
+var config = require("users/22166045/NCKH_2025:urban_change_detection/core_module/config");
+
+// users/22166045/NCKH_2025:urban_change_detection/core_module/
+
+/**
+ * Tạo legend cho dữ liệu khuyết (NoData)
+ * @param {ui.Map} mapPanel - Bản đồ để add legend vào
+ * @returns {ui.Panel} - Panel legend
+ */
 function createNoDataLegend(mapPanel) {
   var panel = ui.Panel({
     style: {
@@ -48,6 +58,11 @@ function createNoDataLegend(mapPanel) {
   return panel;
 }
 
+/**
+ * Tạo legend cho biến động (khuyết dữ liệu)
+ * @param {ui.Map} mapPanel - Bản đồ để add legend vào
+ * @returns {ui.Panel} - Panel legend
+ */
 function createNoDataForChaneDetectLegend(mapPanel) {
   var panel = ui.Panel({
     style: {
@@ -93,6 +108,12 @@ function createNoDataForChaneDetectLegend(mapPanel) {
   return panel;
 }
 
+/**
+ * Tạo dòng legend (màu + nhãn)
+ * @param {string} color - Mã màu hex
+ * @param {string} name - Tên label
+ * @returns {ui.Panel} - Panel dòng legend
+ */
 function makeRow(color, name) {
   var box = ui.Label("", {
     backgroundColor: color,
@@ -104,10 +125,15 @@ function makeRow(color, name) {
   return ui.Panel([box, lbl], ui.Panel.Layout.Flow("horizontal"));
 }
 
+/**
+ * Thêm legend phân loại lên bản đồ
+ * @param {string} mode - 'Building' (2 lớp) hoặc 'Full' (5 lớp)
+ */
 function addLegendConstruction(mode) {
-  if (legendConstructionPanel) mapPanel.remove(legendConstructionPanel);
+  if (config.legendConstructionPanel)
+    config.mapPanel.remove(config.legendConstructionPanel);
 
-  legendConstructionPanel = ui.Panel({
+  config.legendConstructionPanel = ui.Panel({
     style: {
       position: "bottom-right",
       padding: "8px",
@@ -116,7 +142,7 @@ function addLegendConstruction(mode) {
   });
 
   if (mode === "Building") {
-    legendConstructionPanel.add(
+    config.legendConstructionPanel.add(
       ui.Label("Chú giải\n Phân loại công trình ", {
         fontWeight: "bold",
         whiteSpace: "pre",
@@ -124,11 +150,11 @@ function addLegendConstruction(mode) {
         stretch: "horizontal",
       })
     );
-    legendConstructionPanel.add(makeRow("red", "Công trình xây dựng"));
-    legendConstructionPanel.add(makeRow("#eeeeee", "Các loại khác"));
-    legendConstructionPanel.add(makeRow("black", "Khuyết dữ liệu"));
+    config.legendConstructionPanel.add(makeRow("red", "Công trình xây dựng"));
+    config.legendConstructionPanel.add(makeRow("#eeeeee", "Các loại khác"));
+    config.legendConstructionPanel.add(makeRow("black", "Khuyết dữ liệu"));
   } else if (mode === "Full") {
-    legendConstructionPanel.add(
+    config.legendConstructionPanel.add(
       ui.Label("Chú giải\n Phân loại lớp phủ bề mặt ", {
         fontWeight: "bold",
         whiteSpace: "pre",
@@ -136,21 +162,24 @@ function addLegendConstruction(mode) {
         stretch: "horizontal",
       })
     );
-    legendConstructionPanel.add(makeRow("green", "Thực vật"));
-    legendConstructionPanel.add(makeRow("red", " Công trình xây dựng"));
-    legendConstructionPanel.add(makeRow("yellow", "Đất trống"));
-    legendConstructionPanel.add(makeRow("blue", "Mặt nước"));
-    legendConstructionPanel.add(makeRow("black", "Khuyết dữ liệu"));
+    config.legendConstructionPanel.add(makeRow("green", "Thực vật"));
+    config.legendConstructionPanel.add(makeRow("red", " Công trình xây dựng"));
+    config.legendConstructionPanel.add(makeRow("yellow", "Đất trống"));
+    config.legendConstructionPanel.add(makeRow("blue", "Mặt nước"));
+    config.legendConstructionPanel.add(makeRow("black", "Khuyết dữ liệu"));
   }
 
-  mapPanel.add(legendConstructionPanel);
-  return legendConstructionPanel;
+  config.mapPanel.add(config.legendConstructionPanel);
 }
 
+/**
+ * Thêm legend biến động lên bản đồ
+ */
 function addLegendChange() {
-  if (legendChangePanel) mapPanel.remove(legendChangePanel);
+  if (config.legendChangePanel)
+    config.mapPanel.remove(config.legendChangePanel);
 
-  legendChangePanel = ui.Panel({
+  config.legendChangePanel = ui.Panel({
     style: {
       position: "bottom-right",
       padding: "8px",
@@ -158,7 +187,7 @@ function addLegendChange() {
     },
   });
 
-  legendChangePanel.add(
+  config.legendChangePanel.add(
     ui.Label("Chú giải\n Biến động công trình xây dựng", {
       fontWeight: "bold",
       whiteSpace: "pre",
@@ -167,10 +196,17 @@ function addLegendChange() {
     })
   );
 
-  legendChangePanel.add(makeRow("#fffacd", "Không đổi (0)"));
-  legendChangePanel.add(makeRow("blue", "Thu hẹp (-1)"));
-  legendChangePanel.add(makeRow("red", "Mở rộng (1)"));
-  legendChangePanel.add(makeRow("gray", "Không xác định (2)"));
+  config.legendChangePanel.add(makeRow("#fffacd", "Không đổi (0)"));
+  config.legendChangePanel.add(makeRow("blue", "Thu hẹp (-1)"));
+  config.legendChangePanel.add(makeRow("red", "Mở rộng (1)"));
+  config.legendChangePanel.add(makeRow("gray", "Không xác định (2)"));
 
-  mapPanel.add(legendChangePanel);
+  config.mapPanel.add(config.legendChangePanel);
 }
+
+// Xuất các hàm
+exports.createNoDataLegend = createNoDataLegend;
+exports.createNoDataForChaneDetectLegend = createNoDataForChaneDetectLegend;
+exports.makeRow = makeRow;
+exports.addLegendConstruction = addLegendConstruction;
+exports.addLegendChange = addLegendChange;

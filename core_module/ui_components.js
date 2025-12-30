@@ -1,8 +1,14 @@
 /**
  * HÀM GIAO DIỆN - UI_COMPONENTS.JS
- * Xây dựng các thành phần giao diện chính (panel, checkbox, select, button)
+ * Xây dựng các thành phần giao diện chính
  */
 
+var config = require("users/22166045/NCKH_2025:urban_change_detection/core_module/config");
+
+/**
+ * Tạo panel chính
+ * @returns {ui.Panel} - Main panel
+ */
 function createMainPanel() {
   var mainPanel = ui.Panel({
     layout: ui.Panel.Layout.flow("vertical"),
@@ -30,7 +36,12 @@ function createMainPanel() {
   return mainPanel;
 }
 
-// ========== PHẦN CHỌN KHU VỰC ==========
+/**
+ * Tạo UI chọn khu vực
+ * @param {ui.Panel} mainPanel - Panel chính
+ * @param {ui.Map} mapPanel - Bản đồ
+ * @returns {object} - Các widget
+ */
 function createAreaSelectionUI(mainPanel, mapPanel) {
   mainPanel.add(
     ui.Label("1) Chọn khu vực quan tâm", {
@@ -44,52 +55,26 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
     style: { margin: "4px 0 0 16px" },
     onClick: function () {
       mapPanel.drawingTools().setShown(false);
-      selectedGeometry = null;
+      config.selectedGeometry = null;
       mapPanel.layers().reset();
       mapPanel.drawingTools().layers().reset();
 
-      if (legendConstructionPanel) {
-        mapPanel.remove(legendConstructionPanel);
-        legendConstructionPanel = null;
+      if (config.legendConstructionPanel) {
+        mapPanel.remove(config.legendConstructionPanel);
+        config.legendConstructionPanel = null;
       }
-      if (legendChangePanel) {
-        mapPanel.remove(legendChangePanel);
-        legendChangePanel = null;
+      if (config.legendChangePanel) {
+        mapPanel.remove(config.legendChangePanel);
+        config.legendChangePanel = null;
       }
-
-      checkComposite.setValue(false, false);
-      checkConstruction.setValue(false, false);
-      checkChange.setValue(false, false);
-
-      chartAreaPanel.clear();
-      chartAreaPanel.style().set("shown", false);
-      chartAreaBuildPanel.clear();
-      chartAreaBuildPanel.style().set("shown", false);
-      chartChangePanel.clear();
-      chartChangePanel.style().set("shown", false);
-
-      exportAreaPanel.clear();
-      exportAreaPanel.style().set("shown", false);
-      exportChangePanel.clear();
-      exportChangePanel.style().set("shown", false);
-
-      horizontalRows.forEach(function (row) {
-        mainPanel.remove(row);
-      });
-      horizontalRows = [];
-
-      statAreaCheckbox.setValue(false, false);
-      statChangeCheckbox.setValue(false, false);
-      exportAreaCheckbox.setValue(false, false);
-      exportChangeCheckbox.setValue(false, false);
     },
   });
   mainPanel.add(resetAreaButton);
 
-  // ===== Chọn phường cũ
+  // Chọn phường cũ
   var listPhuongCu = ["Chưa có dữ liệu"];
   try {
-    listPhuongCu = table_PhuongCu
+    listPhuongCu = config.table_PhuongCu
       .aggregate_array("Ten1")
       .distinct()
       .sort()
@@ -103,11 +88,13 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
     onChange: function (val) {
       selectPhuongMoi.setValue(null);
       if (val) {
-        var feat = table_PhuongCu.filter(ee.Filter.eq("Ten1", val)).first();
-        selectedGeometry = feat.geometry();
-        mapPanel.centerObject(selectedGeometry, 14);
+        var feat = config.table_PhuongCu
+          .filter(ee.Filter.eq("Ten1", val))
+          .first();
+        config.selectedGeometry = feat.geometry();
+        mapPanel.centerObject(config.selectedGeometry, 14);
         mapPanel.addLayer(
-          selectedGeometry,
+          config.selectedGeometry,
           { color: "blue" },
           "Địa giới " + val + " (trước 01/7/2025)"
         );
@@ -115,10 +102,10 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
     },
   });
 
-  // ===== Chọn phường mới
+  // Chọn phường mới
   var listPhuongMoi = ["Chưa có dữ liệu"];
   try {
-    listPhuongMoi = table_PhuongMoi
+    listPhuongMoi = config.table_PhuongMoi
       .aggregate_array("Ten")
       .distinct()
       .sort()
@@ -133,11 +120,13 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
       selectPhuongCu.setValue(null);
       mapPanel.layers().reset();
       if (val) {
-        var feat = table_PhuongMoi.filter(ee.Filter.eq("Ten", val)).first();
-        selectedGeometry = feat.geometry();
-        mapPanel.centerObject(selectedGeometry, 14);
+        var feat = config.table_PhuongMoi
+          .filter(ee.Filter.eq("Ten", val))
+          .first();
+        config.selectedGeometry = feat.geometry();
+        mapPanel.centerObject(config.selectedGeometry, 14);
         mapPanel.addLayer(
-          selectedGeometry,
+          config.selectedGeometry,
           { color: "black" },
           "Địa giới " + val + " (sau 01/7/2025)"
         );
@@ -149,7 +138,7 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
   mainPanel.add(selectPhuongMoi);
   mainPanel.add(ui.Label("hoặc", { fontSize: "12px", margin: "0 0 0 150px" }));
 
-  // ===== Vẽ đa giác
+  // Vẽ đa giác
   var drawingTools = mapPanel.drawingTools();
   var drawnLayer = null;
 
@@ -158,17 +147,14 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
     style: { margin: "8px 0 8px 4px" },
     onClick: function () {
       drawingTools.stop();
-
       var layers = drawingTools.layers();
       if (layers.length() === 0) return;
-      selectedGeometry = layers.get(0).getEeObject();
+      config.selectedGeometry = layers.get(0).getEeObject();
       drawingTools.layers().reset();
 
-      var fc = ee.FeatureCollection([ee.Feature(selectedGeometry)]);
+      var fc = ee.FeatureCollection([ee.Feature(config.selectedGeometry)]);
 
-      if (drawnLayer) {
-        mapPanel.layers().remove(drawnLayer);
-      }
+      if (drawnLayer) mapPanel.layers().remove(drawnLayer);
 
       drawnLayer = ui.Map.Layer(
         fc,
@@ -181,7 +167,7 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
       );
 
       mapPanel.layers().add(drawnLayer);
-      mapPanel.centerObject(selectedGeometry);
+      mapPanel.centerObject(config.selectedGeometry);
     },
   });
 
@@ -196,13 +182,13 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
       drawingTools.setShape("polygon");
       drawingTools.draw();
 
-      if (legendConstructionPanel) {
-        mapPanel.remove(legendConstructionPanel);
-        legendConstructionPanel = null;
+      if (config.legendConstructionPanel) {
+        mapPanel.remove(config.legendConstructionPanel);
+        config.legendConstructionPanel = null;
       }
-      if (legendChangePanel) {
-        mapPanel.remove(legendChangePanel);
-        legendChangePanel = null;
+      if (config.legendChangePanel) {
+        mapPanel.remove(config.legendChangePanel);
+        config.legendChangePanel = null;
       }
     },
   });
@@ -221,19 +207,20 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
       style: { margin: "4px 0 0 16px" },
       onChange: function (checked) {
         if (checked) {
-          var painted = table_PhuongCu.style({
+          var painted = config.table_PhuongCu.style({
             color: "orange",
             width: 2,
             fillColor: "00000000",
           });
-          wardLayerOld = ui.Map.Layer(
+          config.wardLayerOld = ui.Map.Layer(
             painted,
             {},
             "Địa giới phường (trước 01/7/2025)"
           );
-          mapPanel.layers().add(wardLayerOld);
+          mapPanel.layers().add(config.wardLayerOld);
         } else {
-          if (wardLayerOld) mapPanel.layers().remove(wardLayerOld);
+          if (config.wardLayerOld)
+            mapPanel.layers().remove(config.wardLayerOld);
         }
       },
     })
@@ -245,26 +232,31 @@ function createAreaSelectionUI(mainPanel, mapPanel) {
       style: { margin: "4px 0 0 16px" },
       onChange: function (checked) {
         if (checked) {
-          var painted = table_PhuongMoi.style({
+          var painted = config.table_PhuongMoi.style({
             color: "red",
             width: 2,
             fillColor: "00000000",
           });
-          wardLayerNew = ui.Map.Layer(
+          config.wardLayerNew = ui.Map.Layer(
             painted,
             {},
             "Địa giới phường (sau 01/7/2025)"
           );
-          mapPanel.layers().add(wardLayerNew);
+          mapPanel.layers().add(config.wardLayerNew);
         } else {
-          if (wardLayerNew) mapPanel.layers().remove(wardLayerNew);
+          if (config.wardLayerNew)
+            mapPanel.layers().remove(config.wardLayerNew);
         }
       },
     })
   );
 }
 
-// ========== PHẦN CHỌN TẦN SUẤT ==========
+/**
+ * Tạo UI chọn tần suất thời gian
+ * @param {ui.Panel} mainPanel - Panel chính
+ * @returns {ui.Panel} - Panel thời gian
+ */
 function createFrequencyUI(mainPanel) {
   mainPanel.add(
     ui.Label("2) Chọn tần suất, giai đoạn giám sát", {
@@ -275,7 +267,6 @@ function createFrequencyUI(mainPanel) {
   );
 
   var timeSelectPanel = ui.Panel({ style: { margin: "0 0 0 16px" } });
-  mainPanel.add(timeSelectPanel);
 
   var freqPanel = ui.Panel({
     layout: ui.Panel.Layout.flow("horizontal"),
@@ -307,12 +298,20 @@ function createFrequencyUI(mainPanel) {
   mainPanel.add(timeSelectPanel);
 
   renderTimeSelectors("Năm", timeSelectPanel);
+
+  return timeSelectPanel;
 }
 
+/**
+ * Render time selectors dựa trên loại (Tháng/Quý/Năm)
+ * @param {string} type - Loại tần suất
+ * @param {ui.Panel} timeSelectPanel - Panel để add selectors vào
+ */
 function renderTimeSelectors(type, timeSelectPanel) {
   timeSelectPanel.clear();
   var years = [];
-  for (var i = startYearRange; i <= currentYear; i++) years.push(i.toString());
+  for (var i = config.startYearRange; i <= config.currentYear; i++)
+    years.push(i.toString());
 
   if (type === "Năm") {
     var sY = ui.Select({
@@ -331,7 +330,7 @@ function renderTimeSelectors(type, timeSelectPanel) {
         ui.Panel.Layout.flow("horizontal")
       )
     );
-    timeWidgets = { type: "Năm", sY: sY, eY: eY };
+    config.timeWidgets = { type: "Năm", sY: sY, eY: eY };
   } else if (type === "Quý") {
     var quarters = ["1", "2", "3", "4"];
     var qS = ui.Select({
@@ -358,7 +357,7 @@ function renderTimeSelectors(type, timeSelectPanel) {
     timeSelectPanel.add(ui.Panel([qS, yS], ui.Panel.Layout.flow("horizontal")));
     timeSelectPanel.add(ui.Label("Đến Quý/Năm:"));
     timeSelectPanel.add(ui.Panel([qE, yE], ui.Panel.Layout.flow("horizontal")));
-    timeWidgets = { type: "Quý", qS: qS, yS: yS, qE: qE, yE: yE };
+    config.timeWidgets = { type: "Quý", qS: qS, yS: yS, qE: qE, yE: yE };
   } else if (type === "Tháng") {
     var months = [];
     for (var m = 1; m <= 12; m++) months.push(m.toString());
@@ -386,11 +385,15 @@ function renderTimeSelectors(type, timeSelectPanel) {
     timeSelectPanel.add(ui.Panel([mS, yS], ui.Panel.Layout.flow("horizontal")));
     timeSelectPanel.add(ui.Label("Đến Tháng/Năm:"));
     timeSelectPanel.add(ui.Panel([mE, yE], ui.Panel.Layout.flow("horizontal")));
-    timeWidgets = { type: "Tháng", mS: mS, yS: yS, mE: mE, yE: yE };
+    config.timeWidgets = { type: "Tháng", mS: mS, yS: yS, mE: mE, yE: yE };
   }
 }
 
-// ========== PHẦN CHỌN ẢNH VỆ TINH ==========
+/**
+ * Tạo UI chọn ảnh vệ tinh
+ * @param {ui.Panel} mainPanel - Panel chính
+ * @returns {object} - Các widget checkbox
+ */
 function createSatelliteUI(mainPanel) {
   mainPanel.add(
     ui.Label("3) Chọn ảnh vệ tinh", {
@@ -420,7 +423,11 @@ function createSatelliteUI(mainPanel) {
   return { chkS2: chkS2, chkPlanet: chkPlanet };
 }
 
-// ========== PHẦN PHÂN LOẠI ==========
+/**
+ * Tạo UI chọn thuật toán phân loại
+ * @param {ui.Panel} mainPanel - Panel chính
+ * @returns {object} - Group checkbox
+ */
 function createClassifierUI(mainPanel) {
   mainPanel.add(
     ui.Label("4) Phân loại công trình xây dựng", {
@@ -488,7 +495,12 @@ function createClassifierUI(mainPanel) {
   return group;
 }
 
-// ========== PHẦN THAM SỐ THUẬT TOÁN ==========
+/**
+ * Tạo UI tham số thuật toán
+ * @param {ui.Panel} mainPanel - Panel chính
+ * @param {object} classifierSelect - Group classifier
+ * @returns {object} - Các slider tham số
+ */
 function createAlgorithmParamsUI(mainPanel, classifierSelect) {
   var rfTreesSlider = ui.Slider({
     min: 10,
@@ -567,16 +579,127 @@ function createAlgorithmParamsUI(mainPanel, classifierSelect) {
   };
 }
 
-// ========== EXPORT ĐỊA CHỈ HÀNG ==========
-function disableOtherCheckbox(active, checkA, checkB) {
-  if (active === checkA) {
-    checkB.setDisabled(true);
-  } else if (active === checkB) {
-    checkA.setDisabled(true);
-  }
+/**
+ * Tạo UI xem ảnh và phân loại
+ * @param {ui.Panel} mainPanel - Panel chính
+ * @param {object} classifierSelect - Group classifier
+ * @returns {object} - Các checkbox phân tích
+ */
+function createAnalysisUI(mainPanel, classifierSelect) {
+  mainPanel.add(
+    ui.Label("5) Phân tích dữ liệu", {
+      fontWeight: "bold",
+      fontSize: "14px",
+      margin: "10px 0 5px 0",
+    })
+  );
+
+  mainPanel.add(
+    ui.Label("Xem ảnh vệ tinh:", {
+      fontWeight: "bold",
+      fontSize: "12px",
+      margin: "5px 0 0 0",
+    })
+  );
+
+  var checkComposite = ui.Checkbox({
+    label: "Ảnh tổng hợp (màu thật)",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(checkComposite);
+
+  mainPanel.add(
+    ui.Label("Phân loại lớp phủ bề mặt:", {
+      fontWeight: "bold",
+      fontSize: "12px",
+      margin: "5px 0 0 0",
+    })
+  );
+
+  var checkConstruction = ui.Checkbox({
+    label: "Phân loại đầy đủ (5 lớp)",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(checkConstruction);
+
+  var checkConstructionBuilding = ui.Checkbox({
+    label: "Phân loại công trình xây dựng",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(checkConstructionBuilding);
+
+  mainPanel.add(
+    ui.Label("Phát hiện biến động:", {
+      fontWeight: "bold",
+      fontSize: "12px",
+      margin: "5px 0 0 0",
+    })
+  );
+
+  var checkChange = ui.Checkbox({
+    label: "Biến động (Mở rộng/Thu hẹp công trình)",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(checkChange);
+
+  mainPanel.add(
+    ui.Label("Thống kê:", {
+      fontWeight: "bold",
+      fontSize: "12px",
+      margin: "5px 0 0 0",
+    })
+  );
+
+  var statAreaCheckbox = ui.Checkbox({
+    label: "Diện tích theo lớp phủ",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(statAreaCheckbox);
+
+  var statChangeCheckbox = ui.Checkbox({
+    label: "Biến động diện tích",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(statChangeCheckbox);
+
+  mainPanel.add(
+    ui.Label("Xuất dữ liệu:", {
+      fontWeight: "bold",
+      fontSize: "12px",
+      margin: "5px 0 0 0",
+    })
+  );
+
+  var exportAreaCheckbox = ui.Checkbox({
+    label: "Xuất GeoJSON diện tích",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(exportAreaCheckbox);
+
+  var exportChangeCheckbox = ui.Checkbox({
+    label: "Xuất GeoJSON biến động",
+    style: { margin: "4px 0 0 16px" },
+  });
+  mainPanel.add(exportChangeCheckbox);
+
+  return {
+    checkComposite: checkComposite,
+    checkConstruction: checkConstruction,
+    checkConstructionBuilding: checkConstructionBuilding,
+    checkChange: checkChange,
+    statAreaCheckbox: statAreaCheckbox,
+    statChangeCheckbox: statChangeCheckbox,
+    exportAreaCheckbox: exportAreaCheckbox,
+    exportChangeCheckbox: exportChangeCheckbox,
+  };
 }
 
-function enableAllCheckbox(checkA, checkB) {
-  checkA.setDisabled(false);
-  checkB.setDisabled(false);
-}
+// Xuất các hàm
+exports.createMainPanel = createMainPanel;
+exports.createAreaSelectionUI = createAreaSelectionUI;
+exports.createFrequencyUI = createFrequencyUI;
+exports.renderTimeSelectors = renderTimeSelectors;
+exports.createSatelliteUI = createSatelliteUI;
+exports.createClassifierUI = createClassifierUI;
+exports.createAlgorithmParamsUI = createAlgorithmParamsUI;
+exports.createAnalysisUI = createAnalysisUI;
